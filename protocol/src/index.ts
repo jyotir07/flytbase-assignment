@@ -242,10 +242,14 @@ export const INCIDENT_SOCKET_EVENTS = {
   FRAME: 'incident:frame',
   /** client → server: `ParticipantLocationReport`, acknowledged with `{ ok, accepted }` */
   LOCATION: 'incident:location',
+  /** server → client: `{ reason: IncidentTerminalReason }`, sent just before the server closes the socket for good */
+  TERMINAL: 'incident:terminal',
 } as const;
 
 /** Reasons the server gives when it ends a socket for good; the client must not reconnect. */
 export type IncidentTerminalReason = 'ended' | 'left' | 'unauthorized' | 'forbidden';
+const INCIDENT_TERMINAL_REASONS: string[] = ['ended', 'left', 'unauthorized', 'forbidden'] satisfies IncidentTerminalReason[];
+export const isIncidentTerminalReason = (s: unknown): s is IncidentTerminalReason => typeof s === 'string' && INCIDENT_TERMINAL_REASONS.includes(s);
 
 export type IncidentStatus = 'active' | 'ended';
 export type ParticipantRole = 'owner' | 'drone_operator' | 'field' | 'remote';
@@ -322,6 +326,8 @@ export type AnnotationShape = 'point' | 'line' | 'polygon';
 export type AnnotationCategory = 'hazard' | 'no_go' | 'staging' | 'search' | 'note';
 export const ANNOTATION_CATEGORIES: AnnotationCategory[] = ['hazard', 'no_go', 'staging', 'search', 'note'];
 
+export const minVertices = (shape: AnnotationShape): number => (shape === 'point' ? 1 : shape === 'line' ? 2 : 3);
+
 export interface AnnotationPayload {
   annotationId: string;
   shape: AnnotationShape;
@@ -384,6 +390,11 @@ export function eventVisibleTo(e: IncidentEvent, participantId: string): boolean
   }
   if (e.type === 'message.receipt') return e.actorId === participantId || e.payload.messageFrom === participantId;
   return true;
+}
+
+/** A broadcast reaches everyone but its sender; direct and group messages reach their listed recipients. */
+export function isRecipient(m: Pick<MessageView, 'audience' | 'from' | 'recipients'>, participantId: string): boolean {
+  return m.audience === 'all' ? m.from !== participantId : m.recipients.includes(participantId);
 }
 
 export interface IntegrityReport {

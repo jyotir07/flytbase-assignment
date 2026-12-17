@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as Cesium from 'cesium';
 import 'cesium/Build/Cesium/Widgets/widgets.css';
+import { minVertices } from '@cockpit/protocol';
 import type { DeviceInfo, GlobalPositionPayload } from '@cockpit/protocol';
 import { config, type MapTerrain, type MapTiles } from '../config';
 import { useTelemetryStore, type TelemetryState } from '../store/telemetry.store';
@@ -201,10 +202,11 @@ const CATEGORY_COLORS: Record<string, Cesium.Color> = {
 /** Lines and areas: drawn on the ground, the same vertices for everyone (FR-4.3). */
 function syncShape(viewer: Cesium.Viewer, item: OverlayItem): void {
   const entity = viewer.entities.getOrCreateEntity(OVERLAY_PREFIX + item.id);
-  const flat = (item.coordinates ?? []).flatMap(([lon, lat]) => [lon, lat]);
+  const coords = item.coordinates ?? [];
+  const flat = coords.flatMap(([lon, lat]) => [lon, lat]);
   const color = item.kind === 'draft' ? Cesium.Color.CYAN : (CATEGORY_COLORS[item.category ?? 'note'] ?? Cesium.Color.WHITE);
   if (flat.length >= 4) entity.position = new Cesium.ConstantPositionProperty(Cesium.Cartesian3.fromDegrees(flat[0], flat[1], 0));
-  if (item.shape === 'line' || (item.shape === 'polygon' && flat.length < 6)) {
+  if (item.shape === 'line' || (item.shape === 'polygon' && coords.length < minVertices('polygon'))) {
     entity.polygon = undefined;
     entity.polyline = new Cesium.PolylineGraphics({ positions: Cesium.Cartesian3.fromDegreesArray(flat), width: 3, material: color, clampToGround: true });
   } else {

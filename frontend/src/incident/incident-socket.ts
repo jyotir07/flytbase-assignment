@@ -1,5 +1,5 @@
 import { io } from 'socket.io-client';
-import { INCIDENT_NAMESPACE, INCIDENT_SOCKET_EVENTS } from '@cockpit/protocol';
+import { INCIDENT_NAMESPACE, INCIDENT_SOCKET_EVENTS, isIncidentTerminalReason } from '@cockpit/protocol';
 import type { IncidentEvent, IncidentFrame, IncidentTerminalReason, ParticipantLocationReport } from '@cockpit/protocol';
 
 export type IncidentLinkStatus = 'connecting' | 'connected' | 'reconnecting' | 'closed';
@@ -15,7 +15,6 @@ export interface IncidentConnectionOptions {
   onTerminal: (reason: IncidentTerminalReason) => void;
 }
 
-const TERMINAL: IncidentTerminalReason[] = ['ended', 'left', 'unauthorized', 'forbidden'];
 const RETRY_MS = 1000;
 
 export interface IncidentConnection {
@@ -69,10 +68,10 @@ export function connectIncident(o: IncidentConnectionOptions): IncidentConnectio
     }
   });
 
-  socket.on('incident:terminal', ({ reason }: { reason: IncidentTerminalReason }) => finish(reason));
+  socket.on(INCIDENT_SOCKET_EVENTS.TERMINAL, ({ reason }: { reason: IncidentTerminalReason }) => finish(reason));
 
   socket.on('connect_error', (err: Error) => {
-    if (TERMINAL.includes(err.message as IncidentTerminalReason)) return finish(err.message as IncidentTerminalReason);
+    if (isIncidentTerminalReason(err.message)) return finish(err.message);
     o.onStatus('reconnecting');
     // A middleware rejection leaves the socket inactive; socket.io will not retry on its own.
     if (!socket.active) setTimeout(() => terminal || socket.connected || socket.connect(), RETRY_MS);

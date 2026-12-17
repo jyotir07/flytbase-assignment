@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ANNOTATION_CATEGORIES } from '@cockpit/protocol';
+import { ANNOTATION_CATEGORIES, minVertices } from '@cockpit/protocol';
 import type { AnnotationCategory, AnnotationShape, AnnotationView } from '@cockpit/protocol';
 import { useDrawStore } from '../map/draw.store';
 import { useTelemetryStore } from '../store/telemetry.store';
@@ -99,8 +99,7 @@ function AnnotationEditor() {
   const text = draw.points.length ? formatCoordinates(draw.points) : coordsText;
   const coords = parseCoordinates(text);
   const activeShape = editing?.shape ?? shape;
-  const min = activeShape === 'point' ? 1 : activeShape === 'line' ? 2 : 3;
-  const valid = !!coords && coords.length >= min && (activeShape !== 'point' || coords.length === 1) && label.trim();
+  const valid = !!coords && coords.length >= minVertices(activeShape) && (activeShape !== 'point' || coords.length === 1) && label.trim();
 
   const reset = () => {
     setEditing(null);

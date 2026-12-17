@@ -74,5 +74,3 @@ export function expectedRecipients(m: MessageView, view: IncidentView): string[]
   const present = view.participants.filter((p) => p.id !== m.from && (p.leftAt === null || m.delivered[p.id])).map((p) => p.id);
   return [...new Set([...present, ...Object.keys(m.delivered)])].filter((id) => id !== m.from);
 }
-
-export const isRecipient = (m: MessageView, selfId: string) => (m.audience === 'all' ? m.from !== selfId : m.recipients.includes(selfId));

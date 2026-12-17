@@ -1,5 +1,5 @@
 import { io, type Socket } from 'socket.io-client';
-import { CLIENT_EVENTS } from '@cockpit/protocol';
+import { CLIENT_EVENTS, INCIDENT_SOCKET_EVENTS, isIncidentTerminalReason } from '@cockpit/protocol';
 
 export type SocketStatus = 'disconnected' | 'connecting' | 'connected' | 'reconnecting';
 
@@ -7,8 +7,6 @@ type Handler = (payload: unknown) => void;
 
 const SERVER_KICK_RETRY_MS = 1000;
 const REJECTED_RETRY_MS = 2000;
-/** Handshake rejections that mean access is gone for good (incident ended, session revoked). */
-const TERMINAL_REJECTIONS = ['ended', 'left', 'unauthorized', 'forbidden'];
 
 export class SocketClient {
   status: SocketStatus = 'disconnected';
@@ -40,7 +38,8 @@ export class SocketClient {
     });
 
     socket.on('connect_error', (err?: Error) => {
-      if (err && TERMINAL_REJECTIONS.includes(err.message)) {
+      // Handshake rejections that mean access is gone for good (incident ended, session revoked).
+      if (err && isIncidentTerminalReason(err.message)) {
         this.rejection = err.message;
         this.disconnect();
         return;
@@ -57,7 +56,7 @@ export class SocketClient {
 
     // The incident namespace says why it is about to close us (ended, left, ...). That is final: reconnecting would
     // open a session only to be refused, and tearing it down mid-upgrade fails its in-flight poll (400).
-    socket.on('incident:terminal', ({ reason }: { reason?: string } = {}) => {
+    socket.on(INCIDENT_SOCKET_EVENTS.TERMINAL, ({ reason }: { reason?: string } = {}) => {
       this.rejection = reason ?? 'ended';
       this.disconnect();
     });

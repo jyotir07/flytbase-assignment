@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { INCIDENT_NAMESPACE } from '@cockpit/protocol';
+import { INCIDENT_NAMESPACE, isRecipient } from '@cockpit/protocol';
 import type { IncidentEvent, IncidentView } from '@cockpit/protocol';
 import { apiFetch } from '../api/client';
 import { config } from '../config';
@@ -11,7 +11,7 @@ import { OwnerPanel } from '../incident/OwnerPanel';
 import { MessagesPanel, UrgentBanner } from '../incident/MessagesPanel';
 import { NotesPanel } from '../incident/NotesPanel';
 import { TimelinePanel } from '../incident/TimelinePanel';
-import { WorkspaceContext, isRecipient, useOutbox, type Workspace } from '../incident/workspace';
+import { WorkspaceContext, useOutbox, type Workspace } from '../incident/workspace';
 import { useDrawStore } from '../map/draw.store';
 import { ParticipantList, participantLocationFreshness } from '../incident/ParticipantList';
 import { formatDuration, useNow } from '../hooks/useNow';
