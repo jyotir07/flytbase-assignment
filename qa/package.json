@@ -1,0 +1,25 @@
+{
+  "name": "@cockpit/qa",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "qa": "tsx run.ts",
+    "demo:m1": "tsx demo/m1-exit-gate.ts",
+    "demo:telemetry": "tsx demo/telemetry-revocation.ts",
+    "demo:persistence": "tsx demo/persistence-restart.ts",
+    "demo:operator": "tsx demo/operator-auth.ts",
+    "demo:m2": "tsx demo/m2-gate.ts",
+    "demo:m2-video": "tsx demo/m2-video.ts",
+    "demo:m3": "tsx demo/m3-gate.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^20.16.0",
+    "playwright": "^1.49.0",
+    "socket.io-client": "^4.8.1",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}
