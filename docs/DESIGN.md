@@ -76,4 +76,4 @@ Twelve bugs, each switchable on its own: backend via `INJECT_BUGS`, frontend via
   3. Add seeded exploration: random interleavings of user actions checked against the same model and monitors.
   4. Add the LLM scenario author, mutation-guided from the bug catalogue.
   5. Add an axe-core audit.
-  6. Build the open product items, including a stationary-participant flag.
+  6. Build the open product items (a stationary-participant flag); merge each tab's two `/incident` sockets (D37).
