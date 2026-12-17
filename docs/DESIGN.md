@@ -1,9 +1,10 @@
 # Live Incident Response and its independent QA system
 
-**Part A** is a real-time incident workspace built on the cockpit starter. **Part B** is a testing system that uses the running product the way people do. It is not told which defect is active, it should report healthy when nothing is wrong, and every verdict comes with evidence. Details: `docs/DECISIONS.md` (D1–D36), `docs/TESTING_STRATEGY.md`, `docs/QA_REPORT.md`.
+**Part A** is a real-time incident workspace built on the cockpit starter. **Part B** is a testing system that uses the running product the way people do. It is not told which defect is active, it should report healthy when nothing is wrong, and every verdict comes with evidence. Details: `docs/DECISIONS.md` (D1–D37), `docs/TESTING_STRATEGY.md`, `docs/QA_REPORT.md`.
 
 ## How the build was structured and the agents directed
 
+- **My harness.** Claude Code (Claude Opus) runs in a persistent terminal on my machine, linked to a GPT agent by a local web bridge. I talk to GPT, which orchestrates (no code): it sends prompts to the terminal, watches progress and reads results. I supervise live, and it messages me on Slack when something needs me or the work is done, so I can follow it away from the desk.
 - **Requirements first.** I reconciled the PRD with the brief before writing any code. I wrote an architecture, a testing strategy, a requirements-traceability table and an implementation plan with eight milestones (M0–M7), each with an exit gate that must be *shown, not claimed*: evidence written to `evidence/`, never overwritten.
 - **One milestone at a time, reviewed.** The agent got one milestone with explicit acceptance criteria and stopped for my review at the end. Six owner reviews changed the design: the chained-cursor delivery (D17), the ending order (D18), operator authentication (D23), and incident-scoped telemetry revocation (D22: M1 evidence showed that ending an incident left telemetry flowing).
 - **Validate risky ideas before depending on them.** Gate G0 proved the map probe (9/9) and video-frame sampling (9/9) against the untouched starter before M2 relied on them.
@@ -21,7 +22,7 @@
 
 - **Independent.** `qa/` imports nothing from the product. It uses only browser pages, the public API and the simulator's control API, which plays the real world: it is the truth for where drones are. Expectations come from an **ExpectedModel** of the harness's own actions ("I sent Meera a direct message, so Ravi must never receive it"), never from product state. `scripts/check-qa-isolation.mjs` fails if `qa/` mentions the injection mechanism or a bug id.
 - **Actors.** Browser actors have separate sessions, and each one's received WebSocket frames are tapped, so privacy is checked on the wire as well as on screen. A network-faulted actor gets its own browser process: we measured that one context going offline delayed its siblings by about 1.5 s (D31). Eight API actors add load.
-- **Probes, not pixels.** A Cesium probe reads entity positions and polygon vertices, so map checks are in metres (within speed × lag + 3 m). A video sampler counts presented frames and hashes the picture, then classifies the stream as live, slow, frozen or inconclusive.
+- **Probes, not pixels.** A Cesium probe reads entity positions and polygon vertices, so map checks are in metres (within speed × lag + 3 m). A video sampler counts presented frames and hashes the picture to judge the stream live, slow, frozen or inconclusive.
 - **Monitors run during every scenario:** drones are drawn where the simulator says; the drone card shows the selected drone's own data; position time never goes backwards. Scenarios S01–S15 follow the PRD moments. More than 70 check ids, each naming the requirement it protects.
 - **Five verdicts:** pass, fail, inconclusive (the environment could not decide, for example a page starved as measured by its own frame round-trip, or a fault that did not take effect), blocked (a dependency is down) and not-implemented. Only pass counts as passing. Each fault the harness injects has a "took effect" check, and errors from a service the harness itself faulted are excused only inside that fault's window (D32).
 
@@ -35,7 +36,7 @@
 
 ## Injected bugs and blind trials
 
-Twelve bugs, each switchable on its own: backend via `INJECT_BUGS`, frontend via `public/injected.js`, both stripped from the QA environment.
+Twelve bugs, each switchable alone: backend via `INJECT_BUGS`, frontend via `public/injected.js`, both stripped from QA's environment.
 
 | Level | Bugs |
 |---|---|
@@ -43,7 +44,7 @@ Twelve bugs, each switchable on its own: backend via `INJECT_BUGS`, frontend via
 | 2 | The map takes only every fifth position · frozen video stays "live" · the card shows the next drone's battery · an older position replaces a newer one · freshness is measured from arrival |
 | 3 | One action places two marks · direct messages leak to everyone · resume ignores the cursor · a revision is credited to the creator · ending leaves telemetry flowing · a token opens other incidents |
 
-`scripts/blind-trial.mjs` seals a shuffled plan of single-bug and healthy trials. For each trial it restarts the stack with the sealed switches and runs the unchanged QA system. Afterwards it scores detection, detection *by the check meant for that bug*, and false positives.
+`scripts/blind-trial.mjs` seals a shuffled plan of single-bug and healthy trials. Each trial restarts the stack with the sealed switches and runs the unchanged QA system. It then scores detection, detection *by the check meant for that bug*, and false positives.
 
 **Results** (sealed plans, seed 2911; round 3 adds the video bug, so its order differs; `docs/QA_REPORT.md`):
 - **Round 1:** 6/11 bugs caught by the intended check, with 2/2 healthy runs falsely failing. Each miss was traced to a cause: a fault that never reached participants' sockets, "could not read" scored as fail, a race at the moment the world pauses, and two injections that never reached a user. All were fixed (D36).
@@ -60,8 +61,8 @@ Twelve bugs, each switchable on its own: backend via `INJECT_BUGS`, frontend via
 
 ## Tools and models
 
-- **Agent:** Claude Code (Claude Opus) for planning, building, the harness and analysis. ChatGPT only for discussing the assignment and requirements up front; it wrote no code.
-- **Product and harness:** Playwright used as a library (Chromium), CDP for heap and throttling, Vitest, TypeScript, socket.io, Cesium, better-sqlite3 and MediaMTX.
+- **Agent skills:** `using-superpowers` for the build; `deslop`, `thermo-nuclear-code-quality-review` and `improve-codebase-architecture` for a final pass (shared rules, a tested incident workspace); `elevate` for a 7-lens audit (`docs/elevate-plan-20261218.md`). Then 129/129 tests, M1–M3 green.
+- **Product and harness:** Playwright as a library, CDP (heap, throttling), Vitest, TypeScript, socket.io, Cesium, better-sqlite3, MediaMTX.
 
 ## Limitations, and the next two weeks
 
