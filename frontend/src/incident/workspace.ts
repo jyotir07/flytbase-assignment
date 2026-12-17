@@ -1,7 +1,10 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import type { IncidentEvent, IncidentView, MessageView } from '@cockpit/protocol';
 import { ApiError, apiFetch } from '../api/client';
+import type { IncidentLinkStatus } from './incident-socket';
 import { Outbox, type OutboxItem } from './outbox';
+
+export type GeoStatus = 'waiting' | 'sharing' | 'denied' | 'unsupported';
 
 export interface Workspace {
   incidentId: string;
@@ -10,12 +13,20 @@ export interface Workspace {
   view: IncidentView;
   events: IncidentEvent[];
   ended: boolean;
+  link: IncidentLinkStatus;
+  geo: GeoStatus;
+  /** Only the creator holds it; needed to show the join link. */
+  joinSecret?: string;
+  /** Why the last leave or end request failed, if it did. */
+  actionError: string | null;
   /** Writes not yet confirmed by the server (shown as "sending"). */
   pending: OutboxItem[];
   /** The last write the server refused for good, if any. */
   rejected: string | null;
   submit: (path: string, body: object, label: string, key: string) => void;
   name: (participantId: string) => string;
+  leave: () => Promise<void>;
+  end: () => Promise<void>;
 }
 
 export const WorkspaceContext = createContext<Workspace | null>(null);
