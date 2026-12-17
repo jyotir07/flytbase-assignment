@@ -153,25 +153,25 @@ export class IncidentStore {
   }
 
   appendEvent(incidentId: string, e: NewEvent): IncidentEvent {
-    return this.append(incidentId, e, null).event;
+    return this.append(incidentId, e, null);
+  }
+
+  findByClientId(incidentId: string, clientId: string): IncidentEvent | undefined {
+    const row = this.db.prepare('SELECT * FROM events WHERE incident_id = ? AND client_id = ?').get(incidentId, clientId) as EventRow | undefined;
+    return row ? toEvent(row) : undefined;
   }
 
   /**
    * Idempotent append: if this incident already has an event with `clientId`, that event is returned and nothing is
    * written. A retried or replayed write (outbox flush, double submit) therefore never creates a duplicate.
    */
-  findByClientId(incidentId: string, clientId: string): IncidentEvent | undefined {
-    const row = this.db.prepare('SELECT * FROM events WHERE incident_id = ? AND client_id = ?').get(incidentId, clientId) as EventRow | undefined;
-    return row ? toEvent(row) : undefined;
-  }
-
   appendIdempotent(incidentId: string, e: NewEvent, clientId: string): { event: IncidentEvent; duplicate: boolean } {
-    const existing = this.db.prepare('SELECT * FROM events WHERE incident_id = ? AND client_id = ?').get(incidentId, clientId) as EventRow | undefined;
-    if (existing) return { event: toEvent(existing), duplicate: true };
-    return { event: this.append(incidentId, e, clientId).event, duplicate: false };
+    const existing = this.findByClientId(incidentId, clientId);
+    if (existing) return { event: existing, duplicate: true };
+    return { event: this.append(incidentId, e, clientId), duplicate: false };
   }
 
-  private append(incidentId: string, e: NewEvent, clientId: string | null): { event: IncidentEvent } {
+  private append(incidentId: string, e: NewEvent, clientId: string | null): IncidentEvent {
     const last = this.db.prepare('SELECT seq, hash FROM events WHERE incident_id = ? ORDER BY seq DESC LIMIT 1').get(incidentId) as
       | { seq: number; hash: string | null }
       | undefined;
@@ -180,7 +180,7 @@ export class IncidentStore {
     this.db
       .prepare('INSERT INTO events (incident_id, seq, type, actor_id, ts, client_id, payload, prev_hash, hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
       .run(row.incident_id, row.seq, row.type, row.actor_id, row.ts, row.client_id, row.payload, prevHash, eventHash(prevHash, row));
-    return { event: { ...e, incidentId, seq: row.seq } as IncidentEvent };
+    return { ...e, incidentId, seq: row.seq } as IncidentEvent;
   }
 
   eventsSince(incidentId: string, since: number): IncidentEvent[] {

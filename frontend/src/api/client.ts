@@ -3,7 +3,7 @@ import { config } from '../config';
 export interface ApiOptions {
   method?: 'GET' | 'POST' | 'DELETE';
   body?: unknown;
-  /** Incident session token, sent as a Bearer credential. */
+  /** Operator or incident session token, sent as a Bearer credential. */
   token?: string;
 }
 

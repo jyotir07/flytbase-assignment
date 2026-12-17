@@ -1,8 +1,8 @@
 import { config } from './config.js';
+import { createApp } from './app.js';
 
 // A JS-level exit always leaves this line; a crash that skips it (native fault, external kill) is itself evidence.
 process.on('exit', (code) => console.error(`[backend] process exiting with code ${code}`));
-import { createApp } from './app.js';
 
 const { httpServer, sim, video } = createApp({
   simSharedSecret: config.simSharedSecret,
