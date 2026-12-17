@@ -1,7 +1,6 @@
 import { Router, type Request, type RequestHandler, type Response } from 'express';
 import { bearer } from '../operator/router.js';
-import { IncidentError, type IncidentService, type Session } from './service.js';
-import { canSee } from './socket.js';
+import { IncidentError, canSee, type IncidentService, type Session } from './service.js';
 
 /** `operatorOnly` guards incident creation: only an authenticated operator opens an incident; joining needs just the link. */
 export function incidentRouter(service: IncidentService, operatorOnly: RequestHandler): Router {

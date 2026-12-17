@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { isRecipient } from '@cockpit/protocol';
 import type { MessageAudience, MessagePayload, MessageView } from '@cockpit/protocol';
 import { TESTIDS } from '../testids';
-import { expectedRecipients, isRecipient, newId, useWorkspace } from './workspace';
+import { expectedRecipients, newId, useWorkspace } from './workspace';
 
 /** FR-4.2 / PRD §6.4: everyone, one person or a group; delivery and acknowledgement shown separately (D19). */
 export function MessagesPanel() {

@@ -319,3 +319,14 @@ Round 2 reran the same sealed plan with the corrected harness and injections; bo
 
 ## D16. Hash-chained event log and storage-level write block after end — proposed
 **Why:** §8.5 "closed record cannot be edited" and §6.8 "disputed order". A chain lets the review page show that the record is intact. Enforcing the block in a trigger means an API bug cannot write to a closed record. Cheap to build: one column and one trigger.
+
+## D37. One incident link for events and telemetry — proposed (deferred until after submission)
+**Problem:** each incident tab opens two sockets to `/incident`: the event stream (`frontend/src/incident/incident-socket.ts`) and telemetry through the cockpit's shared `frontend/src/socket/socket-client.ts` (D22). Each has its own retry and end-of-access handling, so "this incident's access has ended" lives in two places. D30 was a bug in exactly that split: the telemetry socket reconnected after the incident ended.
+**Proposal:** one incident link carries both. `CockpitPage` reads telemetry from a source the page provides, with two implementations: the incident link on the incident page and the existing operator client on `/`. That leaves one connection per tab and one retry and end-of-access path, and `socket-client.ts` no longer needs to know about incident terminal reasons.
+**Why it is deferred:** it changes behaviour, not just structure.
+- Five frontend parts read the shared telemetry client and would move to the provided source: `CockpitPage`, `useDeviceSubscriptions`, the drone card's freshness (`useSocketStatus` in `TelemetryPanel`), `SocketBadge`, and the operator page's "session ended" sign-out.
+- Presence changes. Today either socket keeps a participant online; with one, a dropped connection means offline. The M3 offline-recovery checks and the socket-kick scenario (S07) exercise exactly this.
+- It sits on the reconnect path where two blind-trial bugs live (`end-keeps-telemetry`, `resume-ignores-cursor`).
+- It supersedes D22's "the incident page passes its session to the cockpit's telemetry client".
+**Open choices:** what "connected" means for the drone card and badge on the incident page (proposed: the incident link's status); whether presence counts only the one link (proposed: yes).
+**Cost:** about 1–2 hours, plus re-running the M1, M2, M3, operator-auth and telemetry-revocation checks (about 25 minutes).

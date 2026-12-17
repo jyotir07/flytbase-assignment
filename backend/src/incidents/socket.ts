@@ -1,9 +1,9 @@
 import type { Server, Socket } from 'socket.io';
-import { CLIENT_EVENTS, DEVICES_TOPIC, INCIDENT_NAMESPACE, INCIDENT_SOCKET_EVENTS, eventVisibleTo, parseTopic } from '@cockpit/protocol';
+import { CLIENT_EVENTS, DEVICES_TOPIC, INCIDENT_NAMESPACE, INCIDENT_SOCKET_EVENTS, parseTopic } from '@cockpit/protocol';
 import type { IncidentEvent, IncidentFrame, IncidentTerminalReason } from '@cockpit/protocol';
 import { bug } from '../bugs.js';
 import type { RetainedStore } from '../socket/retained.js';
-import { IncidentError, type IncidentService, type Session } from './service.js';
+import { IncidentError, canSee, type IncidentService, type Session } from './service.js';
 
 interface Conn {
   socket: Socket;
@@ -23,9 +23,6 @@ export interface IncidentSocketOptions {
   /** Operator fault `socket-refuse`: new incident connections are refused while it is active. */
   refused?: () => boolean;
 }
-
-/** Single visibility rule for live fan-out, resume and history (protocol `eventVisibleTo`). */
-export const canSee = (event: IncidentEvent, participantId: string): boolean => bug('dm-leak') || eventVisibleTo(event, participantId);
 
 export function attachIncidentSocket(io: Server, service: IncidentService, opts: IncidentSocketOptions = {}) {
   const graceMs = opts.offlineGraceMs ?? 3000;
@@ -51,7 +48,7 @@ export function attachIncidentSocket(io: Server, service: IncidentService, opts:
 
   const terminate = (c: Conn, reason: IncidentTerminalReason) => {
     c.socket.data.terminal = reason;
-    c.socket.emit('incident:terminal', { reason });
+    c.socket.emit(INCIDENT_SOCKET_EVENTS.TERMINAL, { reason });
     c.socket.disconnect(true);
   };
 

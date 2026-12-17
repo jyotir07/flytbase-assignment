@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
-import { ANNOTATION_CATEGORIES, PARTICIPANT_ROLES, applyIncidentEvent, emptyIncidentView, eventVisibleTo } from '@cockpit/protocol';
+import { ANNOTATION_CATEGORIES, PARTICIPANT_ROLES, applyIncidentEvent, emptyIncidentView, eventVisibleTo, isRecipient, minVertices } from '@cockpit/protocol';
 import type {
   AnnotationRequest,
   AnnotationShape,
@@ -16,10 +16,14 @@ import type {
   IncidentEvent,
   IncidentView,
   JoinIncidentRequest,
+  ParticipantView,
   SessionGrant,
 } from '@cockpit/protocol';
 import { bug } from '../bugs.js';
 import type { IncidentStore, NewEvent } from './store.js';
+
+/** Single visibility rule for live fan-out, resume, history and state (protocol `eventVisibleTo`). */
+export const canSee = (event: IncidentEvent, participantId: string): boolean => bug('dm-leak') || eventVisibleTo(event, participantId);
 
 export class IncidentError extends Error {
   constructor(
@@ -67,7 +71,7 @@ function optionalLocation(v: unknown, field: string): LatLon | null {
 
 function coordinates(v: unknown, shape: AnnotationShape): Array<[number, number]> {
   if (!Array.isArray(v)) throw new IncidentError(400, 'coordinates must be a list of [longitude, latitude]');
-  const min = shape === 'point' ? 1 : shape === 'line' ? 2 : 3;
+  const min = minVertices(shape);
   const max = shape === 'point' ? 1 : MAX_VERTICES;
   if (v.length < min || v.length > max) throw new IncidentError(400, `a ${shape} needs ${min === max ? min : `${min}–${max}`} coordinates`);
   return v.map((c) => {
@@ -284,8 +288,7 @@ export class IncidentService {
     return this.write(session, `rcpt:${sha256([messageId, session.participantId, req.kind].join('|')).slice(0, 48)}`, () => {
       const m = this.view(session.incidentId).messages.find((x) => x.messageId === messageId);
       if (!m) throw new IncidentError(404, 'no such message');
-      const isRecipient = m.audience === 'all' ? m.from !== session.participantId : m.recipients.includes(session.participantId);
-      if (!isRecipient) throw new IncidentError(403, 'only a recipient can confirm a message');
+      if (!isRecipient(m, session.participantId)) throw new IncidentError(403, 'only a recipient can confirm a message');
       return { type: 'message.receipt', payload: { messageId, messageFrom: m.from, kind: req.kind } };
     });
   }
@@ -365,7 +368,7 @@ export class IncidentService {
     this.view(incidentId);
     return this.store
       .eventsSince(incidentId, 0)
-      .filter((e) => bug('dm-leak') || eventVisibleTo(e, participantId))
+      .filter((e) => canSee(e, participantId))
       .reduce(applyIncidentEvent, emptyIncidentView(incidentId));
   }
 
@@ -394,8 +397,7 @@ export class IncidentService {
 
   private assertPresent(session: Session): void {
     this.assertActive(session.incidentId);
-    const p = this.view(session.incidentId).participants.find((x) => x.id === session.participantId);
-    if (!p || p.leftAt !== null) throw new IncidentError(409, 'participant has left');
+    if (!this.presentParticipant(session.incidentId, session.participantId)) throw new IncidentError(409, 'participant has left');
   }
 
   /** Owner only. Moves the incident's own location (FR-2.4); the old location stays in the record. */
@@ -417,8 +419,7 @@ export class IncidentService {
     const events = this.store.tx(() => {
       this.assertOwner(session);
       if (toParticipantId === session.participantId) throw new IncidentError(400, 'already the owner');
-      const target = this.view(session.incidentId).participants.find((p) => p.id === toParticipantId);
-      if (!target || target.leftAt !== null) throw new IncidentError(409, 'ownership can only go to a participant who is present');
+      if (!this.presentParticipant(session.incidentId, toParticipantId)) throw new IncidentError(409, 'ownership can only go to a participant who is present');
       return [
         this.store.appendEvent(session.incidentId, {
           type: 'incident.owner_transferred',
@@ -446,12 +447,17 @@ export class IncidentService {
   /** Presence change. Silently skipped for ended incidents: `incident.ended` already records that sessions stopped. */
   setConnection(incidentId: string, participantId: string, state: ConnectionState): void {
     if (!this.isActive(incidentId)) return;
-    const p = this.view(incidentId).participants.find((x) => x.id === participantId);
-    if (!p || p.leftAt !== null || p.connection === state) return;
+    const p = this.presentParticipant(incidentId, participantId);
+    if (!p || p.connection === state) return;
     const event = this.store.tx(() =>
       this.store.appendEvent(incidentId, { type: 'participant.connection', actorId: participantId, ts: this.now(), payload: { participantId, state } })
     );
     this.publish([event]);
+  }
+
+  private presentParticipant(incidentId: string, participantId: string): ParticipantView | undefined {
+    const p = this.view(incidentId).participants.find((x) => x.id === participantId);
+    return p && p.leftAt === null ? p : undefined;
   }
 
   private assertOwner(session: Session): void {

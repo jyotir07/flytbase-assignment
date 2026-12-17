@@ -82,9 +82,7 @@ export class OperatorAuth {
     if (typeof token !== 'string' || !token) return null;
     const tokenHash = sha256(token);
     const s = this.sessions.get(tokenHash);
-    if (!s || s.revoked || s.expiresAt <= this.now()) return null;
-    const k = this.keys.find((x) => x.id === s.keyId);
-    if (!k || (k.expiresAt !== null && k.expiresAt <= this.now())) return null;
+    if (!s || !this.isValid(s)) return null;
     return { keyId: s.keyId, org: s.org, expiresAt: s.expiresAt, tokenHash };
   }
 
@@ -99,11 +97,15 @@ export class OperatorAuth {
   /** Token hashes of sessions that are no longer valid; used to disconnect their sockets. */
   invalidTokenHashes(): Set<string> {
     const out = new Set<string>();
-    for (const [h, s] of this.sessions) {
-      const k = this.keys.find((x) => x.id === s.keyId);
-      if (s.revoked || s.expiresAt <= this.now() || !k || (k.expiresAt !== null && k.expiresAt <= this.now())) out.add(h);
-    }
+    for (const [h, s] of this.sessions) if (!this.isValid(s)) out.add(h);
     return out;
+  }
+
+  /** Not revoked, not expired, and its key still exists and has not expired. */
+  private isValid(s: OperatorSession & { revoked: boolean }): boolean {
+    if (s.revoked || s.expiresAt <= this.now()) return false;
+    const k = this.keys.find((x) => x.id === s.keyId);
+    return !!k && (k.expiresAt === null || k.expiresAt > this.now());
   }
 
   onRevoke(fn: (tokenHash: string) => void): void {
