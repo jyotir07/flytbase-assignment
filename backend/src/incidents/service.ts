@@ -218,9 +218,7 @@ export class IncidentService {
     const last = this.lastLocationAt.get(session.participantId);
     if (last !== undefined && ts - last < this.locationMinIntervalMs) return { accepted: false };
     const events = this.store.tx(() => {
-      this.assertActive(session.incidentId);
-      const p = this.view(session.incidentId).participants.find((x) => x.id === session.participantId);
-      if (!p || p.leftAt !== null) throw new IncidentError(409, 'participant has left');
+      this.assertPresent(session);
       return [
         this.store.appendEvent(session.incidentId, {
           type: 'participant.location',

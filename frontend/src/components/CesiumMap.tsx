@@ -86,7 +86,6 @@ function groundHeight(viewer: Cesium.Viewer, cache: Map<string, number>, key: st
   return cache.get(key) ?? 0;
 }
 
-/** Viewer options mirrored from the monorepo's cesium-map-service defaults. */
 type MapPos = GlobalPositionPayload['position'];
 const heldPositions = new Map<string, { last?: MapPos; shown?: MapPos; n: number }>();
 /** Injected bug 'stale-map-position': the map takes only every fifth position update. */
@@ -101,6 +100,7 @@ function mapPosition(id: string, pos: MapPos | undefined): MapPos | undefined {
   return h.shown;
 }
 
+/** Viewer options mirrored from the monorepo's cesium-map-service defaults. */
 function viewerOptions(): Cesium.Viewer.ConstructorOptions {
   return {
     animation: false,

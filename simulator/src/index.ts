@@ -1,9 +1,9 @@
 import { config } from './config.js';
-
-process.on('exit', (code) => console.error(`[simulator] process exiting with code ${code}`));
 import { createControlServer } from './control-server.js';
 import { Publisher } from './publisher.js';
 import { World } from './world.js';
+
+process.on('exit', (code) => console.error(`[simulator] process exiting with code ${code}`));
 
 const world = new World({
   orgId: config.orgId,

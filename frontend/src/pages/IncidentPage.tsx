@@ -253,7 +253,7 @@ export function IncidentPage() {
   ) : null;
 
   const workspace: Workspace | null =
-    view && session
+    view
       ? {
           incidentId,
           selfId: session.participantId,

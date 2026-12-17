@@ -4,6 +4,7 @@ import type {
   BatteryPayload,
   Command,
   CommandAck,
+  DroneProfile,
   DroneSnapshot,
   FlightStatus,
   FlightStatusPayload,
@@ -11,7 +12,6 @@ import type {
   HeartbeatPayload,
 } from '@cockpit/protocol';
 import { DRONE_ATTRIBUTES } from '@cockpit/protocol';
-import type { DroneProfile } from '@cockpit/protocol';
 import { bearingDeg, destination, distanceM, type LatLon } from './geo.js';
 
 export const CRUISE_SPEED = 10;

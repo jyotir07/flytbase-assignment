@@ -98,8 +98,9 @@ function AnnotationEditor() {
   // Map clicks append to the typed coordinates; typing replaces them.
   const text = draw.points.length ? formatCoordinates(draw.points) : coordsText;
   const coords = parseCoordinates(text);
-  const min = (editing?.shape ?? shape) === 'point' ? 1 : (editing?.shape ?? shape) === 'line' ? 2 : 3;
-  const valid = !!coords && coords.length >= min && ((editing?.shape ?? shape) !== 'point' || coords.length === 1) && label.trim();
+  const activeShape = editing?.shape ?? shape;
+  const min = activeShape === 'point' ? 1 : activeShape === 'line' ? 2 : 3;
+  const valid = !!coords && coords.length >= min && (activeShape !== 'point' || coords.length === 1) && label.trim();
 
   const reset = () => {
     setEditing(null);
@@ -131,7 +132,7 @@ function AnnotationEditor() {
       {!w.ended && (
         <div className="compose" data-testid={TESTIDS.annotationEditor}>
           <div className="form-row">
-            <select aria-label="Shape" data-testid={TESTIDS.annotationShape} value={editing?.shape ?? shape} disabled={!!editing} onChange={(e) => setShape(e.target.value as AnnotationShape)}>
+            <select aria-label="Shape" data-testid={TESTIDS.annotationShape} value={activeShape} disabled={!!editing} onChange={(e) => setShape(e.target.value as AnnotationShape)}>
               <option value="point">Point</option>
               <option value="line">Line</option>
               <option value="polygon">Area</option>

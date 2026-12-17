@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { MessageAudience, MessagePayload } from '@cockpit/protocol';
+import type { MessageAudience, MessagePayload, MessageView } from '@cockpit/protocol';
 import { TESTIDS } from '../testids';
 import { expectedRecipients, isRecipient, newId, useWorkspace } from './workspace';
 
@@ -107,7 +107,7 @@ export function MessagesPanel() {
   );
 }
 
-function MessageRow({ m }: { m: import('@cockpit/protocol').MessageView }) {
+function MessageRow({ m }: { m: MessageView }) {
   const w = useWorkspace();
   const mine = m.from === w.selfId;
   const expected = expectedRecipients(m, w.view);

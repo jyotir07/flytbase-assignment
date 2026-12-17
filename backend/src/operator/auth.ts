@@ -65,10 +65,6 @@ export class OperatorAuth {
     private now: () => number = () => Date.now()
   ) {}
 
-  get enabled(): boolean {
-    return this.keys.length > 0;
-  }
-
   createSession(key: unknown): { token: string; org: string; expiresAt: number } {
     if (typeof key !== 'string' || key.length < 16) throw new OperatorAuthError('invalid operator key');
     const h = sha256(key);
